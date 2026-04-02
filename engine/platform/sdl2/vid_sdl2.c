@@ -140,6 +140,23 @@ qboolean SW_CreateBuffer( int width, int height, uint *stride, uint *bpp, uint *
 		*b = sw.win->format->Bmask;
 		*stride = sw.win->pitch / sw.win->format->BytesPerPixel;
 
+#if XASH_EMSCRIPTEN
+		// Emscripten Worker canvas requires 32-bit RGBA for putImageData
+		Con_Printf( "SW_CreateBuffer: bpp=%d r=0x%x g=0x%x b=0x%x\n", *bpp, *r, *g, *b );
+		if( *bpp < 4 )
+		{
+			sw.surf = SDL_CreateRGBSurfaceWithFormat( 0, width, height, 32, SDL_PIXELFORMAT_RGBA8888 );
+			if( sw.surf )
+			{
+				*bpp = 4;
+				*r = sw.surf->format->Rmask;
+				*g = sw.surf->format->Gmask;
+				*b = sw.surf->format->Bmask;
+				*stride = sw.surf->pitch / 4;
+			}
+		}
+#endif
+
 		/// TODO: check somehow if ref_soft can handle native format
 #if 0
 		{
@@ -192,6 +209,9 @@ void *SW_LockBuffer( void )
 
 void SW_UnlockBuffer( void )
 {
+	static int _unlockCount = 0;
+	if( ++_unlockCount <= 3 )
+		Con_Printf( "SW_UnlockBuffer: renderer=%p surf=%p\n", sw.renderer, sw.surf );
 	if( sw.renderer )
 	{
 		SDL_Rect src, dst;

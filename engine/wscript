@@ -101,7 +101,7 @@ def configure(conf):
 	elif conf.env.DEST_OS == 'dos':
 		conf.options.STATIC = True
 	elif conf.env.DEST_OS == 'emscripten':
-		conf.options.STATIC = True
+		pass
 
 	if conf.options.ENGINE_FUZZ:
 		conf.env.append_unique('CFLAGS', '-fsanitize=fuzzer-no-link')
@@ -177,7 +177,7 @@ def configure(conf):
 		conf.env.CURL=True
 		conf.define('HAVE_CURL', True)
 
-	conf.define_cond('XASH_STATIC_LIBS', conf.env.STATIC)
+	conf.define_cond('XASH_STATIC_LIBS', conf.env.STATIC_LINKING)
 	conf.define_cond('XASH_CUSTOM_SWAP', conf.options.CUSTOM_SWAP)
 	conf.define_cond('PSAPI_VERSION', conf.env.DEST_OS == 'win32') # will be defined as 1
 
@@ -317,42 +317,10 @@ def build(bld):
 		cflags = []
 
 		if bld.env.DEST_OS == 'emscripten':
-			linkflags = ['-sINITIAL_MEMORY=134217728', '-sALLOW_MEMORY_GROWTH=1', '-sSTACK_SIZE=16777216']
+			linkflags = ['-sINITIAL_MEMORY=268435456', '-sALLOW_MEMORY_GROWTH=1', '-sSTACK_SIZE=16777216']
 			linkflags += ['-sFORCE_FILESYSTEM=1']
-			# No ASYNCIFY (using emscripten_set_main_loop)
-			# No MAIN_MODULE (static linking, no dlopen)
-			linkflags += ['-Wl,--allow-multiple-definition']
-
-			libs += ['filesystem_stdio', 'ref_soft', 'menu']
-
-			stub_h = bld.path.get_bld().make_node('generated_library_tables.h')
-			stub_h.parent.mkdir()
-			stub_h.write(
-				'extern int GetFSAPI(int, void*, void*, void*);\n'
-				'extern void *CreateInterface(const char*, int*);\n'
-				'extern int GetRefAPI(int, void*, void*, void*);\n'
-				'extern int GetMenuAPI(void*, void*, void*);\n'
-				'\n'
-				'static table_t lib_fs[] = {\n'
-				'\t{"GetFSAPI", (void*)GetFSAPI},\n'
-				'\t{"CreateInterface", (void*)CreateInterface},\n'
-				'\t{0, 0}\n'
-				'};\n'
-				'static table_t lib_ref[] = {\n'
-				'\t{"GetRefAPI", (void*)GetRefAPI},\n'
-				'\t{0, 0}\n'
-				'};\n'
-				'static table_t lib_menu[] = {\n'
-				'\t{"GetMenuAPI", (void*)GetMenuAPI},\n'
-				'\t{0, 0}\n'
-				'};\n'
-				'static table_t libs[] = {\n'
-				'\t{"filesystem_stdio", (void*)lib_fs},\n'
-				'\t{"ref_soft", (void*)lib_ref},\n'
-				'\t{"menu", (void*)lib_menu},\n'
-				'\t{0, 0}\n'
-				'};\n'
-			)
+			# MAIN_MODULE set globally by c_emscripten.py
+			# No ASYNCIFY — using emscripten_set_main_loop_arg instead
 
 		f(source = source,
 			target = 'xash',

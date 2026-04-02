@@ -1421,13 +1421,20 @@ qboolean GAME_EXPORT R_Init( void )
 	r_temppool = Mem_AllocPool( "ref_soft zone" );
 
 	glblit = !!gEngfuncs.Sys_CheckParm( "-glblit" );
+#if XASH_EMSCRIPTEN
+	glblit = false; // Worker has no GL context — force software blit
+#endif
 
 	// create the window and set up the context
 	if( !glblit && !gEngfuncs.R_Init_Video( REF_SOFTWARE )) // request software blitter
 	{
+#if XASH_EMSCRIPTEN
+		gEngfuncs.Con_Printf( "software blitter init returned false, continuing anyway (Emscripten)\n" );
+#else
 		gEngfuncs.R_Free_Video();
 		gEngfuncs.Con_Printf( "failed to initialize software blitter, fallback to glblit\n" );
 		glblit = true;
+#endif
 	}
 
 	if( glblit && !gEngfuncs.R_Init_Video( REF_GL )) // request GL context

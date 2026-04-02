@@ -738,6 +738,8 @@ def configure(conf):
 		conf.env.LIB_M = ['m']
 		conf.env.VRTLD = ['vrtld']
 		conf.env.DEST_OS = 'psvita'
+	elif conf.options.EMSCRIPTEN:
+		conf.load('c_emscripten')
 	elif conf.options.PSP_OPTS:
 		values = conf.options.PSP_OPTS.split(',')
 		if len(values) != 3:

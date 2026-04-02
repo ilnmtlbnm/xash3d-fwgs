@@ -168,7 +168,11 @@ static void COM_GenerateServerLibraryPath( const char *alt_dllname, char *out, s
 	// e.g. delta_particles.so becomes delta.so. We're gonna be smarter and just drop the _i?86 if it matches...
 	// ... until somebody complains :)
 	COM_StripIntelSuffix( out );
+#if defined(__EMSCRIPTEN__)
+	COM_DefaultExtension( out, ".wasm", size );
+#else
 	COM_DefaultExtension( out, "." OS_LIB_EXT, size );
+#endif
 #else
 	string temp, dir, libname;
 	const char *base_dllname;

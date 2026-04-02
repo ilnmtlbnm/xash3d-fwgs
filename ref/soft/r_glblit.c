@@ -350,7 +350,7 @@ static void R_BuildScreenMap( void )
 	uint rshift = FIRST_BIT( swblit.rmask ), gshift = FIRST_BIT( swblit.gmask ), bshift = FIRST_BIT( swblit.bmask );
 	uint rbits = COUNT_BITS( swblit.rmask ), gbits = COUNT_BITS( swblit.gmask ), bbits = COUNT_BITS( swblit.bmask );
 	uint rmult = BIT( rbits ), gmult = BIT( gbits ), bmult = BIT( bbits );
-	uint rdiv = MASK( 5 ), gdiv = MASK( 6 ), bdiv = MASK( 5 );
+	uint rdiv = MASK( rbits ), gdiv = MASK( gbits ), bdiv = MASK( bbits );
 
 	gEngfuncs.Con_Printf( "Blit table: %d %d %d %d %d %d\n", rmult, gmult, bmult, rdiv, gdiv, bdiv );
 

@@ -39,8 +39,7 @@ def build(bld):
 	if bld.env.DEST_OS != 'psvita':
 		libs += [ 'public', 'ANDROID', 'library_suffix', 'build_vcs' ]
 
-	lib_builder = bld.stlib if bld.env.DEST_OS == 'emscripten' else bld.shlib
-	lib_builder(target = 'filesystem_stdio',
+	bld.shlib(target = 'filesystem_stdio',
 		features = 'seq',
 		source = bld.path.ant_glob(['*.c', '*.cpp']),
 		use = libs,

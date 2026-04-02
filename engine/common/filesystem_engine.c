@@ -210,6 +210,8 @@ static void FS_UnloadProgs( void )
 
 #ifdef XASH_INTERNAL_GAMELIBS
 #define FILESYSTEM_STDIO_DLL "filesystem_stdio"
+#elif defined(__EMSCRIPTEN__)
+#define FILESYSTEM_STDIO_DLL "filesystem_stdio.wasm"
 #elif XASH_ANDROID
 #define FILESYSTEM_STDIO_DLL "libfilesystem_stdio.so"
 #else

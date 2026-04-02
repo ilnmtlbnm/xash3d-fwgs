@@ -27,7 +27,10 @@ GNU General Public License for more details.
 	#define OS_LIB_PREFIX "lib"
 #endif
 
-#if XASH_APPLE
+#if defined(__EMSCRIPTEN__) || XASH_EMSCRIPTEN
+	#define OS_LIB_EXT    "wasm"
+	#define OPEN_COMMAND  ""
+#elif XASH_APPLE
 	#include <sys/syslimits.h>
 	#define OS_LIB_EXT    "dylib"
 	#define OPEN_COMMAND  "open"

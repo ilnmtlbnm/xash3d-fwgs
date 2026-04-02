@@ -21,7 +21,7 @@ GNU General Public License for more details.
 #include <sys/stat.h>
 #include <fcntl.h>
 #endif
-#if XASH_EMSCRIPTEN
+#if defined(__EMSCRIPTEN__)
 #include <emscripten/emscripten.h>
 #endif
 #include "common.h"
@@ -1027,9 +1027,12 @@ static void Sys_Quit_f( void )
 	Sys_Quit( "command" );
 }
 
-#if XASH_EMSCRIPTEN
+#if defined(__EMSCRIPTEN__)
 static void Host_MainLoop( void *userdata )
 {
+	static int _loopCount = 0;
+	if( ++_loopCount <= 3 )
+		Con_Printf( "Host_MainLoop tick %d\n", _loopCount );
 	double *poldtime = (double *)userdata;
 	double newtime = Platform_DoubleTime();
 	COM_Frame( newtime - *poldtime );
@@ -1198,7 +1201,7 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
 	HPAK_CheckIntegrity( hpk_custom_file.string );
 
 	// main window message loop
-#if !XASH_EMSCRIPTEN
+#if !defined(__EMSCRIPTEN__)
 	while( host.status != HOST_CRASHED )
 	{
 		double newtime = Platform_DoubleTime();
@@ -1206,7 +1209,7 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
 		oldtime = newtime;
 	}
 #else
-	emscripten_set_main_loop_arg( Host_MainLoop, &oldtime, 0, false );
+	emscripten_set_main_loop_arg( Host_MainLoop, &oldtime, 60, true );
 #endif
 
 	return 0;
