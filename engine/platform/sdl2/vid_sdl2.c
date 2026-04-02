@@ -134,28 +134,28 @@ qboolean SW_CreateBuffer( int width, int height, uint *stride, uint *bpp, uint *
 			return false;
 		}
 
-		*bpp = sw.win->format->BytesPerPixel;
-		*r = sw.win->format->Rmask;
-		*g = sw.win->format->Gmask;
-		*b = sw.win->format->Bmask;
-		*stride = sw.win->pitch / sw.win->format->BytesPerPixel;
-
-#if XASH_EMSCRIPTEN
-		// Emscripten Worker canvas requires 32-bit RGBA for putImageData
-		Con_Printf( "SW_CreateBuffer: bpp=%d r=0x%x g=0x%x b=0x%x stride=%d width=%d pitch=%d\n", *bpp, *r, *g, *b, *stride, width, sw.win->pitch );
-		if( *bpp < 4 )
+#if defined(__EMSCRIPTEN__)
+		// Software renderer uses 16-bit pixel_t internally.
+		// Create a 16-bit intermediate surface for the renderer to draw into.
+		// SDL_BlitSurface in SW_UnlockBuffer converts 16-bit → 32-bit for putImageData.
+		sw.surf = SDL_CreateRGBSurfaceWithFormat( 0, width, height, 16, SDL_PIXELFORMAT_RGB565 );
+		if( sw.surf )
 		{
-			sw.surf = SDL_CreateRGBSurfaceWithFormat( 0, width, height, 32, SDL_PIXELFORMAT_RGBA8888 );
-			if( sw.surf )
-			{
-				*bpp = 4;
-				*r = sw.surf->format->Rmask;
-				*g = sw.surf->format->Gmask;
-				*b = sw.surf->format->Bmask;
-				*stride = sw.surf->pitch / 4;
-			}
+			*bpp = sw.surf->format->BytesPerPixel;
+			*r = sw.surf->format->Rmask;
+			*g = sw.surf->format->Gmask;
+			*b = sw.surf->format->Bmask;
+			*stride = sw.surf->pitch / sw.surf->format->BytesPerPixel;
 		}
+		else
 #endif
+		{
+			*bpp = sw.win->format->BytesPerPixel;
+			*r = sw.win->format->Rmask;
+			*g = sw.win->format->Gmask;
+			*b = sw.win->format->Bmask;
+			*stride = sw.win->pitch / sw.win->format->BytesPerPixel;
+		}
 
 		/// TODO: check somehow if ref_soft can handle native format
 #if 0
@@ -241,6 +241,7 @@ void SW_UnlockBuffer( void )
 		dst = src;
 		SDL_UnlockSurface( sw.surf );
 		SDL_BlitSurface( sw.surf, &src, sw.win, &dst );
+		SDL_UpdateWindowSurface( host.hWnd );
 		return;
 	}
 
