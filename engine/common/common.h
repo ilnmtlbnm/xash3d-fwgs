@@ -109,6 +109,7 @@ typedef enum instance_e
 #include "con_nprint.h"
 #include "crclib.h"
 #include "ref_api.h"
+#include "enginefeatures.h"
 
 // PERFORMANCE INFO
 #define MIN_FPS         20.0f    // host minimum fps value for maxfps.

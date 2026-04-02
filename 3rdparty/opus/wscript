@@ -57,6 +57,9 @@ def configure(conf):
 	elif conf.check_cc(fragment=FRAGMENT_STDLIB_H, msg = 'Checking for alloca.h in stdlib.h', mandatory = False):
 		conf.define('USE_ALLOCA', 1)
 
+	if conf.env.DEST_OS == 'emscripten' and (not conf.env.DEST_CPU or isinstance(conf.env.DEST_CPU, list)):
+		conf.env.DEST_CPU = 'wasm32'
+
 	if conf.env.DEST_CPU in ['thumb', 'arm']:
 		if conf.check(header_name='arm_neon.h', mandatory = False):
 			if conf.check(fragment=FRAGMENT_NEON, msg = 'Checking if compiler enabled NEON', mandatory = False):

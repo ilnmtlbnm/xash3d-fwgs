@@ -301,6 +301,9 @@ def configure(conf):
 		conf.env.append_unique('CXXFLAGS_cxxshlib', ['-fPIC', '-fno-use-cxa-atexit'])
 		conf.env.append_unique('LINKFLAGS_cshlib', ['-nostdlib', '-Wl,--unresolved-symbols=ignore-all'])
 		conf.env.append_unique('LINKFLAGS_cxxshlib', ['-nostdlib', '-Wl,--unresolved-symbols=ignore-all'])
+	elif conf.env.DEST_OS == 'emscripten':
+		conf.env.append_unique('LINKFLAGS_cshlib', ['-sSIDE_MODULE=1'])
+		conf.env.append_unique('LINKFLAGS_cxxshlib', ['-sSIDE_MODULE=1'])
 	# check if we need to use irix linkflags
 	elif conf.env.DEST_OS == 'irix' and conf.env.COMPILER_CC == 'gcc':
 		linkflags.remove('-Wl,--no-undefined')
