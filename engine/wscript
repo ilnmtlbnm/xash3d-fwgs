@@ -100,6 +100,8 @@ def configure(conf):
 		conf.check_cc(lib='socket')
 	elif conf.env.DEST_OS == 'dos':
 		conf.options.STATIC = True
+	elif conf.env.DEST_OS == 'emscripten':
+		conf.options.STATIC = True
 
 	if conf.options.ENGINE_FUZZ:
 		conf.env.append_unique('CFLAGS', '-fsanitize=fuzzer-no-link')
@@ -175,7 +177,7 @@ def configure(conf):
 		conf.env.CURL=True
 		conf.define('HAVE_CURL', True)
 
-	conf.define_cond('XASH_STATIC_LIBS', conf.env.STATIC_LINKING)
+	conf.define_cond('XASH_STATIC_LIBS', conf.env.STATIC)
 	conf.define_cond('XASH_CUSTOM_SWAP', conf.options.CUSTOM_SWAP)
 	conf.define_cond('PSAPI_VERSION', conf.env.DEST_OS == 'win32') # will be defined as 1
 
@@ -317,9 +319,13 @@ def build(bld):
 			linkflags = ['-sINITIAL_MEMORY=134217728', '-sALLOW_MEMORY_GROWTH=1', '-sSTACK_SIZE=16777216']
 
 			linkflags += ['-sASYNCIFY=1']
-			linkflags += ['-sMAIN_MODULE=1']
 			linkflags += ['-sFORCE_FILESYSTEM=1']
-			linkflags += ['-sALLOW_TABLE_GROWTH=1']
+
+			# Write a stub generated_library_tables.h so lib_static.c compiles
+			# without any side modules (menu-only static build).
+			stub_h = bld.path.get_bld().make_node('generated_library_tables.h')
+			stub_h.parent.mkdir()
+			stub_h.write('struct {const char *name;void *func;} libs[] = {\n{0,0}\n};\n')
 
 		f(source = source,
 			target = 'xash',
