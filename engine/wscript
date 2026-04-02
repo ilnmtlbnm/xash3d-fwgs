@@ -321,11 +321,49 @@ def build(bld):
 			linkflags += ['-sASYNCIFY=1']
 			linkflags += ['-sFORCE_FILESYSTEM=1']
 
-			# Write a stub generated_library_tables.h so lib_static.c compiles
-			# without any side modules (menu-only static build).
+			# Write generated_library_tables.h mapping library names to export tables.
+			# Names must match what COM_LoadLibrary receives under XASH_INTERNAL_GAMELIBS:
+			#   filesystem_stdio, ref_soft, menu
 			stub_h = bld.path.get_bld().make_node('generated_library_tables.h')
 			stub_h.parent.mkdir()
-			stub_h.write('struct {const char *name;void *func;} libs[] = {\n{0,0}\n};\n')
+			# Link the static module archives directly into xash for the dispatch table to resolve.
+			# --allow-multiple-definition is needed because ref_soft/filesystem define some symbols
+			# (Mem_Alloc, TriColor*, etc.) that also appear in the engine; the engine's copies take
+			# precedence at runtime through the callback tables.
+			libs += ['filesystem_stdio', 'ref_soft', 'menu']
+			linkflags += ['-Wl,--allow-multiple-definition']
+
+			stub_h.write(
+				'/* Static library dispatch table for Emscripten build. */\n'
+				'/* Externs declared as void* args to avoid pulling in all API headers. */\n'
+				'void *CreateInterface(const char *pName, int *pReturnCode);\n'
+				'int   GetFSAPI(int version, void *api, void *globals, void *engfuncs);\n'
+				'int   GetRefAPI(int version, void *funcs, void *engfuncs, void *globals);\n'
+				'int   GetMenuAPI(void *pFunctionTable, void *pEngfuncsFromEngine, void *pGlobals);\n'
+				'\n'
+				'static table_t lib_filesystem_stdio_exports[] = {\n'
+				'\t{ "CreateInterface", (void *)CreateInterface },\n'
+				'\t{ "GetFSAPI",        (void *)GetFSAPI },\n'
+				'\t{ 0, 0 }\n'
+				'};\n'
+				'\n'
+				'static table_t lib_ref_soft_exports[] = {\n'
+				'\t{ "GetRefAPI", (void *)GetRefAPI },\n'
+				'\t{ 0, 0 }\n'
+				'};\n'
+				'\n'
+				'static table_t lib_menu_exports[] = {\n'
+				'\t{ "GetMenuAPI", (void *)GetMenuAPI },\n'
+				'\t{ 0, 0 }\n'
+				'};\n'
+				'\n'
+				'static struct { const char *name; void *func; } libs[] = {\n'
+				'\t{ "filesystem_stdio", lib_filesystem_stdio_exports },\n'
+				'\t{ "ref_soft",         lib_ref_soft_exports },\n'
+				'\t{ "menu",             lib_menu_exports },\n'
+				'\t{ 0, 0 }\n'
+				'};\n'
+			)
 
 		f(source = source,
 			target = 'xash',

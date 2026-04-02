@@ -21,10 +21,19 @@ def build(bld):
 	else:
 		libs += [ 'public', 'M' ]
 
-	bld.shlib(source   = bld.path.ant_glob('*.c'),
-		target   = 'ref_soft',
-		includes = '.',
-		defines  = 'REF_DLL=1',
-		use      = libs,
-		install_path = bld.env.LIBDIR
-	)
+	if bld.env.DEST_OS == 'emscripten':
+		bld.stlib(source   = bld.path.ant_glob('*.c'),
+			target   = 'ref_soft',
+			includes = '.',
+			defines  = 'REF_DLL=1',
+			use      = libs,
+			install_path = None
+		)
+	else:
+		bld.shlib(source   = bld.path.ant_glob('*.c'),
+			target   = 'ref_soft',
+			includes = '.',
+			defines  = 'REF_DLL=1',
+			use      = libs,
+			install_path = bld.env.LIBDIR
+		)
