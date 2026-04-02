@@ -101,7 +101,7 @@ def configure(conf):
 	elif conf.env.DEST_OS == 'dos':
 		conf.options.STATIC = True
 	elif conf.env.DEST_OS == 'emscripten':
-		conf.options.STATIC = True
+		pass
 
 	if conf.options.ENGINE_FUZZ:
 		conf.env.append_unique('CFLAGS', '-fsanitize=fuzzer-no-link')
@@ -177,7 +177,7 @@ def configure(conf):
 		conf.env.CURL=True
 		conf.define('HAVE_CURL', True)
 
-	conf.define_cond('XASH_STATIC_LIBS', conf.env.STATIC)
+	conf.define_cond('XASH_STATIC_LIBS', conf.env.STATIC_LINKING)
 	conf.define_cond('XASH_CUSTOM_SWAP', conf.options.CUSTOM_SWAP)
 	conf.define_cond('PSAPI_VERSION', conf.env.DEST_OS == 'win32') # will be defined as 1
 
@@ -314,56 +314,21 @@ def build(bld):
 			install_path = None
 
 		linkflags = []
+		cflags = []
 
 		if bld.env.DEST_OS == 'emscripten':
 			linkflags = ['-sINITIAL_MEMORY=134217728', '-sALLOW_MEMORY_GROWTH=1', '-sSTACK_SIZE=16777216']
 
-			linkflags += ['-sASYNCIFY=1']
+			# No ASYNCIFY — use emscripten_set_main_loop instead
 			linkflags += ['-sFORCE_FILESYSTEM=1']
+			linkflags += ['-sMAIN_MODULE=1']
+			linkflags += ['-sALLOW_TABLE_GROWTH=1']
+			linkflags += ['-sDYNCALLS=1']
 
-			# Write generated_library_tables.h mapping library names to export tables.
-			# Names must match what COM_LoadLibrary receives under XASH_INTERNAL_GAMELIBS:
-			#   filesystem_stdio, ref_soft, menu
-			stub_h = bld.path.get_bld().make_node('generated_library_tables.h')
-			stub_h.parent.mkdir()
-			# Link the static module archives directly into xash for the dispatch table to resolve.
-			# --allow-multiple-definition is needed because ref_soft/filesystem define some symbols
-			# (Mem_Alloc, TriColor*, etc.) that also appear in the engine; the engine's copies take
-			# precedence at runtime through the callback tables.
-			libs += ['filesystem_stdio', 'ref_soft', 'menu']
-			linkflags += ['-Wl,--allow-multiple-definition']
+			# MAIN_MODULE requires PIC objects so emscripten can build the function table
+			cflags += ['-fPIC']
 
-			stub_h.write(
-				'/* Static library dispatch table for Emscripten build. */\n'
-				'/* Externs declared as void* args to avoid pulling in all API headers. */\n'
-				'void *CreateInterface(const char *pName, int *pReturnCode);\n'
-				'int   GetFSAPI(int version, void *api, void *globals, void *engfuncs);\n'
-				'int   GetRefAPI(int version, void *funcs, void *engfuncs, void *globals);\n'
-				'int   GetMenuAPI(void *pFunctionTable, void *pEngfuncsFromEngine, void *pGlobals);\n'
-				'\n'
-				'static table_t lib_filesystem_stdio_exports[] = {\n'
-				'\t{ "CreateInterface", (void *)CreateInterface },\n'
-				'\t{ "GetFSAPI",        (void *)GetFSAPI },\n'
-				'\t{ 0, 0 }\n'
-				'};\n'
-				'\n'
-				'static table_t lib_ref_soft_exports[] = {\n'
-				'\t{ "GetRefAPI", (void *)GetRefAPI },\n'
-				'\t{ 0, 0 }\n'
-				'};\n'
-				'\n'
-				'static table_t lib_menu_exports[] = {\n'
-				'\t{ "GetMenuAPI", (void *)GetMenuAPI },\n'
-				'\t{ 0, 0 }\n'
-				'};\n'
-				'\n'
-				'static struct { const char *name; void *func; } libs[] = {\n'
-				'\t{ "filesystem_stdio", lib_filesystem_stdio_exports },\n'
-				'\t{ "ref_soft",         lib_ref_soft_exports },\n'
-				'\t{ "menu",             lib_menu_exports },\n'
-				'\t{ 0, 0 }\n'
-				'};\n'
-			)
+			# No static library tables — side modules loaded via dlopen (MAIN_MODULE)
 
 		f(source = source,
 			target = 'xash',
@@ -371,6 +336,8 @@ def build(bld):
 			features = 'cxx c',
 			use = libs,
 			defines = defines,
+			cflags = cflags,
+			cxxflags = cflags,
 			install_path = install_path,
 			special_install_path = bld.env.BINDIR,
 			nacp = 'platform/nswitch/xash3d-fwgs.nacp',

@@ -1027,6 +1027,16 @@ static void Sys_Quit_f( void )
 	Sys_Quit( "command" );
 }
 
+#if XASH_EMSCRIPTEN
+static void Host_MainLoop( void *userdata )
+{
+	double *poldtime = (double *)userdata;
+	double newtime = Platform_DoubleTime();
+	COM_Frame( newtime - *poldtime );
+	*poldtime = newtime;
+}
+#endif
+
 /*
 =================
 Host_Main
@@ -1188,12 +1198,16 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
 	HPAK_CheckIntegrity( hpk_custom_file.string );
 
 	// main window message loop
+#if !XASH_EMSCRIPTEN
 	while( host.status != HOST_CRASHED )
 	{
 		double newtime = Platform_DoubleTime();
 		COM_Frame( newtime - oldtime );
 		oldtime = newtime;
 	}
+#else
+	emscripten_set_main_loop_arg( Host_MainLoop, &oldtime, 0, false );
+#endif
 
 	return 0;
 }

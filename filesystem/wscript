@@ -39,18 +39,11 @@ def build(bld):
 	if bld.env.DEST_OS != 'psvita':
 		libs += [ 'public', 'ANDROID', 'library_suffix', 'build_vcs' ]
 
-	if bld.env.DEST_OS == 'emscripten':
-		bld.stlib(target = 'filesystem_stdio',
-			features = 'seq',
-			source = bld.path.ant_glob(['*.c', '*.cpp']),
-			use = libs,
-			install_path = None)
-	else:
-		bld.shlib(target = 'filesystem_stdio',
-			features = 'seq',
-			source = bld.path.ant_glob(['*.c', '*.cpp']),
-			use = libs,
-			install_path = bld.env.LIBDIR)
+	bld.shlib(target = 'filesystem_stdio',
+		features = 'seq',
+		source = bld.path.ant_glob(['*.c', '*.cpp']),
+		use = libs,
+		install_path = bld.env.LIBDIR)
 
 	if bld.env.TESTS:
 		# build in same module, so dynamic linking will work
