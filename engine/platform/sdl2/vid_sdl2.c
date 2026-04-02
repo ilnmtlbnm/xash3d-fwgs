@@ -142,7 +142,7 @@ qboolean SW_CreateBuffer( int width, int height, uint *stride, uint *bpp, uint *
 
 #if XASH_EMSCRIPTEN
 		// Emscripten Worker canvas requires 32-bit RGBA for putImageData
-		Con_Printf( "SW_CreateBuffer: bpp=%d r=0x%x g=0x%x b=0x%x\n", *bpp, *r, *g, *b );
+		Con_Printf( "SW_CreateBuffer: bpp=%d r=0x%x g=0x%x b=0x%x stride=%d width=%d pitch=%d\n", *bpp, *r, *g, *b, *stride, width, sw.win->pitch );
 		if( *bpp < 4 )
 		{
 			sw.surf = SDL_CreateRGBSurfaceWithFormat( 0, width, height, 32, SDL_PIXELFORMAT_RGBA8888 );
