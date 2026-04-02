@@ -34,6 +34,9 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
 {
 	int down = key.state != SDL_RELEASED;
 	int keynum = key.keysym.scancode;
+	static int _keyLogCount = 0;
+	if( ++_keyLogCount <= 20 )
+		Con_Printf( "SDLash_KeyEvent: scancode=%d down=%d textinput=%d\n", keynum, down, SDL_IsTextInputActive() );
 
 #if XASH_ANDROID
 	if( keynum == SDL_SCANCODE_VOLUMEUP || keynum == SDL_SCANCODE_VOLUMEDOWN )
