@@ -45,6 +45,10 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
 	}
 #endif
 
+	// Skip text input filtering on Emscripten: SDL_IsTextInputActive() is
+	// unreliable in a Worker context (no real DOM text input element), and
+	// the filter silently drops all A-Z/0-9 keys during gameplay.
+#if !defined(__EMSCRIPTEN__)
 	if( SDL_IsTextInputActive( ) && down )
 	{
 		// this is how engine understands ctrl+c, ctrl+v and other hotkeys
@@ -65,6 +69,7 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
 			|| ( keynum >= SDL_SCANCODE_KP_1 && keynum <= SDL_SCANCODE_KP_0 ))
 			return;
 	}
+#endif
 
 #define DECLARE_KEY_RANGE( min, max, repl ) \
 	if( keynum >= (min) && keynum <= (max) ) \
