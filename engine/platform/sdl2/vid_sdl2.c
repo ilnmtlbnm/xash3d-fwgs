@@ -209,9 +209,6 @@ void *SW_LockBuffer( void )
 
 void SW_UnlockBuffer( void )
 {
-	static int _unlockCount = 0;
-	if( ++_unlockCount <= 3 )
-		Con_Printf( "SW_UnlockBuffer: renderer=%p surf=%p\n", sw.renderer, sw.surf );
 	if( sw.renderer )
 	{
 		SDL_Rect src, dst;
