@@ -1162,8 +1162,14 @@ void GAME_EXPORT R_BeginFrame( qboolean clearScene )
 {
 	R_Set2DMode( true );
 
-	// draw buffer stuff
-	// pglDrawBuffer( GL_BACK );
+	// SW renderer has no implicit per-frame clear (the GL backend's
+	// glClear-equivalent was stripped during the soft port). Without this,
+	// stale pixels from earlier phases (loading-screen console text,
+	// libmenu highlight glyphs from the boot sequence) persist wherever
+	// later UI doesn't paint over them — visible as amber font fragments
+	// scattered on the menu's right side.
+	if( vid.buffer )
+		memset( vid.buffer, 0, vid.width * vid.height * sizeof( pixel_t ));
 
 	gEngfuncs.CL_ExtraUpdate();
 }
